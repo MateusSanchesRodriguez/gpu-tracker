@@ -3,7 +3,7 @@ name: Tracker de placas (24h)
 on:
   schedule:
     # A cada 15 minutos, o dia todo (o GitHub pode atrasar alguns minutos).
-    - cron: "*/15 * * * *"
+      - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       teste:
