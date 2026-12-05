@@ -1,0 +1,45 @@
+name: Tracker de placas (24h)
+
+on:
+  schedule:
+    # A cada 15 minutos, o dia todo (o GitHub pode atrasar alguns minutos).
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: "Modo teste: manda mensagem de teste ao Discord e mostra o que acharia, sem alertar"
+        type: boolean
+        default: true
+
+concurrency:
+  group: gpu-tracker
+  cancel-in-progress: false
+
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      GIST_ID: ${{ secrets.GIST_ID }}
+      GITHUB_TOKEN: ${{ secrets.GIST_TOKEN }}
+      ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+      ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+      ML_REFRESH_TOKEN: ${{ secrets.ML_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci || npm install
+
+      - name: Teste (só quando rodado à mão com "teste" marcado)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.teste }}
+        run: |
+          node src/index.js --test-discord
+          node src/index.js --once --dry-run
+
+      - name: Rodada normal
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.teste) }}
+        run: node src/index.js --once
