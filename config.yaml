@@ -1,0 +1,115 @@
+# ============================================================
+#  Tracker de placas de vídeo — configuração
+# ============================================================
+# alvo_parcelado = preço que dispara o alerta (preço final parcelado).
+# Valores iniciais = mediana do menor preço parcelado diário dos
+# últimos 90 dias no Hardware Barato, medida em 05/12/2026.
+# Com "alvos.modo: hardwarebarato" o tracker recalcula isso sozinho
+# uma vez por dia (se a página do Hardware Barato estiver acessível).
+
+placas:
+  - id: rx9060xt8
+    nome: RX 9060 XT 8GB
+    alvo_parcelado: 3129
+    hb_slug: rx-9060-xt-8gb
+  - id: rx9060xt16
+    nome: RX 9060 XT 16GB
+    alvo_parcelado: 3992
+    hb_slug: rx-9060-xt-16gb
+  - id: rx9060
+    nome: RX 9060 (sem XT)
+    # Vendida só em PCs montados (OEM); sem histórico de preço avulso.
+    # Sem alvo = só registra, não alerta.
+    alvo_parcelado: null
+  - id: rtx5060
+    nome: RTX 5060 8GB
+    alvo_parcelado: 2900
+    hb_slug: rtx-5060
+  - id: rtx5060ti8
+    nome: RTX 5060 Ti 8GB
+    alvo_parcelado: 3299
+    hb_slug: rtx-5060-ti-8gb
+  - id: rtx5060ti16
+    nome: RTX 5060 Ti 16GB
+    alvo_parcelado: 4636
+    hb_slug: rtx-5060-ti-16gb
+  - id: rx9070
+    nome: RX 9070 16GB
+    alvo_parcelado: 5450
+    hb_slug: rx-9070
+  - id: rx9070xt
+    nome: RX 9070 XT 16GB
+    alvo_parcelado: 6118
+    hb_slug: rx-9070-xt
+    aviso: "Pede fonte de 750 W — a sua CX650 não é recomendada."
+  - id: rtx5070
+    nome: RTX 5070 12GB
+    alvo_parcelado: 5569
+    hb_slug: rtx-5070
+  - id: rtx5070ti
+    nome: RTX 5070 Ti 16GB
+    alvo_parcelado: 8440
+    hb_slug: rtx-5070-ti
+    aviso: "Pede fonte de 750 W — a sua CX650 não é recomendada."
+
+alvos:
+  # fixo: usa os valores acima | hardwarebarato: recalcula a mediana 90d por dia
+  modo: hardwarebarato
+  janela_dias: 90
+
+alertas:
+  mencionar_everyone: true        # @everyone no Discord quando bater o alvo
+  # Preço só no PIX/à vista (sem parcelado informado) também alerta se
+  # estiver abaixo do alvo — a mensagem avisa para conferir o parcelado.
+  alertar_preco_so_pix: true
+  # Só alerta de novo a mesma oferta se cair pelo menos este % ...
+  realertar_se_cair_pct: 2
+  # ... ou depois destas horas
+  realertar_apos_horas: 24
+  # Resumo diário (sem @everyone) com o menor preço visto de cada placa
+  resumo_diario: true
+  resumo_hora: 9                  # hora de Brasília
+
+filtros:
+  # Ofertas com estas palavras são ignoradas (PCs montados, notebooks, peças...)
+  excluir: [notebook, laptop, "pc gamer", computador, desktop, "kit upgrade",
+            "cpu gamer", waterblock, "water block", backplate, suporte, "somente a caixa",
+            "só a caixa", riser, "cabo", "gpu block", "mini pc", "all in one"]
+  # Marcadores de compra internacional (preço sem impostos) — ignoradas
+  internacional: [internacional, "envio da china", "importado", "compra internacional", "remessa conforme"]
+  # Cupom restrito: preço com esse cupom não conta como preço final
+  cupom_restrito: ["meli+", "meli +", "assinante", "primeira compra", "1ª compra", "novos usuários", "novo usuário"]
+
+fontes:
+  telegram:
+    ativo: true
+    # Canais públicos (lidos pela página aberta t.me/s/<canal>, sem login)
+    canais: [mmpromo, peperaiohardware, guigatudo, TJGOFERTASs, moneytorando, PromotechAPP]
+    horas_max: 12                 # ignora posts mais velhos que isso
+  promotech:
+    ativo: true
+  mercadolivre:
+    ativo: true                   # precisa de ML_CLIENT_ID / ML_CLIENT_SECRET / ML_REFRESH_TOKEN
+    buscas: ["rx 9060 xt", "rx 9070", "rx 9070 xt", "rtx 5060", "rtx 5060 ti", "rtx 5070", "rtx 5070 ti"]
+  paginas_publicas:
+    # Páginas de busca públicas (as mesmas que qualquer visitante abre).
+    # O tracker respeita o robots.txt: se o site não permitir, a fonte é pulada.
+    # Experimental: depende de o site entregar os produtos no HTML.
+    ativo: true
+    buscas: ["rx 9060 xt", "rx 9070", "rtx 5060", "rtx 5070"]
+    sites:
+      - nome: KaBuM
+        url: "https://www.kabum.com.br/busca/{q}"
+      - nome: Pichau
+        url: "https://www.pichau.com.br/search?q={q}"
+      - nome: Terabyte
+        url: "https://www.terabyteshop.com.br/busca?str={q}"
+      - nome: Magalu
+        url: "https://www.magazineluiza.com.br/busca/{q}/"
+      - nome: Pelando
+        url: "https://www.pelando.com.br/busca/{q}"
+
+rede:
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 gpu-tracker-pessoal"
+  timeout_s: 25
+  pausa_entre_requisicoes_ms: 1500

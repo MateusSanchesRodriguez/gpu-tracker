@@ -1,0 +1,11 @@
+services:
+  gpu-tracker:
+    build: .
+    container_name: gpu-tracker
+    restart: unless-stopped        # volta sozinho quando o PC/Docker liga
+    env_file: .env
+    environment:
+      - INTERVAL_MIN=10            # de quanto em quanto tempo verifica
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro   # edite o config sem rebuild

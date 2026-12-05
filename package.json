@@ -1,0 +1,19 @@
+{
+  "name": "gpu-tracker",
+  "version": "1.0.0",
+  "description": "Tracker de preços de placas de vídeo com alertas no Discord",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "once": "node src/index.js --once",
+    "dry": "node src/index.js --once --dry-run",
+    "test": "node --test test/*.test.js",
+    "ml-auth": "node scripts/ml-auth.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "yaml": "^2.9.1"
+  }
+}
