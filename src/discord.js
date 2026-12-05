@@ -57,10 +57,10 @@ export function summaryPayload(rows) {
   const lines = rows.map((r) =>
     r.best
       ? `**${r.nome}**: ${brl(r.best.value)} (${r.best.kind}) — ${r.best.store} · alvo ${brl(r.alvo)} (${pct(r.best.value, r.alvo)})`
-      : `**${r.nome}**: nada encontrado nas últimas 24 h · alvo ${brl(r.alvo)}`,
+      : `**${r.nome}**: nada encontrado desde ontem · alvo ${brl(r.alvo)}`,
   );
   return {
-    content: '📊 **Resumo diário — menores preços das últimas 24 h**',
+    content: '📊 **Resumo diário — menores preços desde ontem**',
     embeds: [{ description: lines.join('\n').slice(0, 4000), color: 0x3498db, timestamp: new Date().toISOString() }],
     allowed_mentions: { parse: [] },
   };

@@ -1,6 +1,6 @@
 # Tracker de placas de vídeo → Discord
 
-Procura ofertas das placas configuradas e manda **@everyone** no seu canal do Discord quando o preço final (parcelado) fica **abaixo do alvo**. O alvo de cada placa é a **mediana do preço parcelado dos últimos 90 dias** e é recalculado todo dia.
+Procura ofertas das placas configuradas e manda **@everyone** no seu canal do Discord quando o preço final (parcelado) fica **abaixo do alvo**. O alvo de cada placa é a **mediana do preço parcelado dos últimos 90 dias**. Começa com os valores medidos no Hardware Barato em 05/12/2026 e, depois de 30 dias de dados, passa a usar o histórico que o próprio tracker registra (o Hardware Barato bloqueia os servidores do GitHub).
 
 ## O que ele olha
 
@@ -9,8 +9,9 @@ Procura ofertas das placas configuradas e manda **@everyone** no seu canal do Di
 | Canais de ofertas do Telegram | Página pública `t.me/s/<canal>`, sem login | Pega o cupom e o preço do post. Canais em `config.yaml` |
 | Promotech | Página pública de placas de vídeo | Comparador com 45+ lojas (KaBuM, Pichau, Terabyte, Amazon, ML, Magalu…) |
 | Mercado Livre | API oficial | Opcional, precisa criar um app (passo 6) |
-| KaBuM, Pichau, Terabyte, Magalu, Pelando | Página de busca pública | **Experimental.** Respeita o `robots.txt`; se o site bloquear ou carregar tudo por JavaScript, a fonte é pulada e aparece no log |
-| Hardware Barato | Página pública de histórico | Só para recalcular os alvos (mediana de 90 dias) |
+| KaBuM | Página de busca pública | Lê o preço no PIX e o parcelado de cada placa |
+| Pichau, Terabyte, Magalu, Pelando | Página de busca pública | **Desligadas**: no teste, recusaram o GitHub (403) ou o `robots.txt` não permite. As ofertas dessas lojas chegam pelos canais do Telegram e pelo Promotech |
+| Hardware Barato | Página pública de histórico | Opcional (`alvos.modo: hardwarebarato`), só funciona rodando de casa |
 
 Regras que ele aplica:
 - **Ignora:** PCs montados, notebooks, a RX 9070 GRE e compras internacionais (o preço delas não inclui os impostos).

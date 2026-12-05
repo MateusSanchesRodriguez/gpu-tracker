@@ -70,7 +70,8 @@ export async function robotsAllows(url) {
       else if (r.status >= 500) robotsCache.set(origin, [{ allow: false, path: '/' }]); // servidor com erro: não arrisca
       else robotsCache.set(origin, []); // sem robots.txt (404): permitido
     } catch {
-      return false; // não deu para ler o robots.txt agora: pula nesta rodada
+      // não deu para ler o robots.txt agora: pula nesta rodada
+      throw new Error('não consegui ler o robots.txt (site fora do ar ou sem rede)');
     }
   }
   const rules = robotsCache.get(origin);

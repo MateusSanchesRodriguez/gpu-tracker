@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const FILE_NAME = 'gpu-tracker-state.json';
-const EMPTY = () => ({ version: 1, seenPosts: {}, alerted: {}, history: [], targets: {}, meta: {} });
+const EMPTY = () => ({ version: 2, seenPosts: {}, alerted: {}, daily: {}, targets: {}, meta: {} });
 
 function gistMode() {
   return Boolean(process.env.GIST_ID && process.env.GITHUB_TOKEN);
@@ -47,9 +47,7 @@ export async function loadState() {
   }
 }
 
-export function pruneState(state, days = 120) {
-  const cutoff = Date.now() - days * 864e5;
-  state.history = state.history.filter((h) => Date.parse(h.at) >= cutoff);
+export function pruneState(state) {
   for (const [k, v] of Object.entries(state.seenPosts)) if (Date.parse(v) < Date.now() - 7 * 864e5) delete state.seenPosts[k];
   for (const [k, v] of Object.entries(state.alerted)) if (Date.parse(v.at) < Date.now() - 30 * 864e5) delete state.alerted[k];
   return state;

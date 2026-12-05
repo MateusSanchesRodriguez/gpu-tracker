@@ -33,6 +33,27 @@ export function walkProducts(root, baseUrl, out = [], depth = 0) {
   if (typeof root !== 'object') return out;
 
   const name = pick(root, NAME_KEYS);
+
+  // Formato da KaBuM: priceWithDiscount = PIX, price = total no cartão,
+  // maxInstallment = "10x de R$ 835,29", available = em estoque
+  if (typeof name === 'string' && 'priceWithDiscount' in root && 'maxInstallment' in root) {
+    if (root.available !== false && Number(root.priceWithDiscount) > 50) {
+      let url = null;
+      if (root.code && root.friendlyName) url = new URL(`/produto/${root.code}/${root.friendlyName}`, baseUrl).toString();
+      const inst = String(root.maxInstallment || '').match(/(\d+)\s*x\s*de\s*R\$\s*([\d.]+,\d{2})/i);
+      out.push({
+        title: name.trim(),
+        price: Number(root.priceWithDiscount),
+        parcelado: Number(root.price) > 50 ? Number(root.price) : null,
+        listPrice: Number(root.oldPrice) > Number(root.price) ? Number(root.oldPrice) : null,
+        installments: inst ? { n: Number(inst[1]), value: parseBRL(inst[2]), semJuros: true } : null,
+        seller: root.sellerName && !/kabum/i.test(root.sellerName) ? root.sellerName : null,
+        url,
+      });
+    }
+    return out;
+  }
+
   if (typeof name === 'string' && name.length >= 12 && name.length <= 300) {
     const offersObj = root.offers && typeof root.offers === 'object' ? (Array.isArray(root.offers) ? root.offers[0] : root.offers) : null;
     const price = toNumber(pick(root, PRICE_KEYS)) ?? (offersObj ? toNumber(pick(offersObj, PRICE_KEYS)) : null);
@@ -73,7 +94,7 @@ export function extractFromHtml(html, baseUrl) {
 export async function fetchPublicPages(cfg) {
   const offers = [];
   const errors = [];
-  for (const site of cfg.sites || []) {
+  for (const site of (cfg.sites || []).filter((x) => x.ativo !== false)) {
     for (const q of cfg.buscas || []) {
       const url = site.url.replace('{q}', encodeURIComponent(q));
       try {
@@ -89,14 +110,14 @@ export async function fetchPublicPages(cfg) {
             title: it.title,
             text: it.title,
             url: it.url || url,
-            store: site.nome === 'Pelando' ? storeFromUrl(it.url || '', it.title) : site.nome,
+            store: site.nome === 'Pelando' ? storeFromUrl(it.url || '', it.title) : (it.seller ? `${site.nome} (vendedor: ${it.seller})` : site.nome),
             at: new Date().toISOString(),
             price: it.parcelado ?? it.price,
             pixPrice: it.price,
             parceladoPrice: it.parcelado,
             listPrice: it.listPrice,
             kind: it.parcelado ? 'parcelado' : 'desconhecido',
-            installments: null,
+            installments: it.installments || null,
             coupon: null,
             couponPage: false,
           });

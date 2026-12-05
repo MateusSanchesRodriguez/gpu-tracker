@@ -4,8 +4,9 @@
 # alvo_parcelado = preço que dispara o alerta (preço final parcelado).
 # Valores iniciais = mediana do menor preço parcelado diário dos
 # últimos 90 dias no Hardware Barato, medida em 05/12/2026.
-# Com "alvos.modo: hardwarebarato" o tracker recalcula isso sozinho
-# uma vez por dia (se a página do Hardware Barato estiver acessível).
+# Com "alvos.modo: proprio" o tracker passa a usar a mediana do menor
+# preço parcelado diário que ELE MESMO registrou, assim que tiver
+# pelo menos "dias_minimos" dias de dados. Até lá usa os valores abaixo.
 
 placas:
   - id: rx9060xt8
@@ -53,9 +54,12 @@ placas:
     aviso: "Pede fonte de 750 W — a sua CX650 não é recomendada."
 
 alvos:
-  # fixo: usa os valores acima | hardwarebarato: recalcula a mediana 90d por dia
-  modo: hardwarebarato
+  # fixo: só os valores acima
+  # proprio: mediana do histórico do próprio tracker (recomendado no GitHub)
+  # hardwarebarato: recalcula pelo Hardware Barato (bloqueia o GitHub: HTTP 403)
+  modo: proprio
   janela_dias: 90
+  dias_minimos: 30
 
 alertas:
   mencionar_everyone: true        # @everyone no Discord quando bater o alvo
@@ -84,10 +88,11 @@ fontes:
   telegram:
     ativo: true
     # Canais públicos (lidos pela página aberta t.me/s/<canal>, sem login)
-    canais: [mmpromo, peperaiohardware, guigatudo, TJGOFERTASs, moneytorando, PromotechAPP]
+    canais: [mmpromo, peperaiohardware, guigatudo, TJGOFERTASs, moneytorando]
     horas_max: 12                 # ignora posts mais velhos que isso
   promotech:
     ativo: true
+    intervalo_min: 60             # o Promotech limita acessos; consulta 1x por hora
   mercadolivre:
     ativo: true                   # precisa de ML_CLIENT_ID / ML_CLIENT_SECRET / ML_REFRESH_TOKEN
     buscas: ["rx 9060 xt", "rx 9070", "rx 9070 xt", "rtx 5060", "rtx 5060 ti", "rtx 5070", "rtx 5070 ti"]
@@ -100,14 +105,21 @@ fontes:
     sites:
       - nome: KaBuM
         url: "https://www.kabum.com.br/busca/{q}"
+      # Os sites abaixo recusaram o acesso no teste de 05/12/2026 a partir do
+      # GitHub (403) ou não permitem no robots.txt (Pichau). Deixe "ativo: true"
+      # só se rodar de casa (Docker) e quiser testar.
       - nome: Pichau
         url: "https://www.pichau.com.br/search?q={q}"
+        ativo: false
       - nome: Terabyte
         url: "https://www.terabyteshop.com.br/busca?str={q}"
+        ativo: false
       - nome: Magalu
         url: "https://www.magazineluiza.com.br/busca/{q}/"
+        ativo: false
       - nome: Pelando
         url: "https://www.pelando.com.br/busca/{q}"
+        ativo: false
 
 rede:
   user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 gpu-tracker-pessoal"

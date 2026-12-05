@@ -138,6 +138,19 @@ test('extrai produtos de JSON-LD e __NEXT_DATA__', () => {
   assert.equal(rtx.url, 'https://loja.exemplo/produto/123');
 });
 
+test('formato da KaBuM: PIX e parcelado separados', () => {
+  const html = `<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"data":{"catalogServer":{"data":[
+    {"code":734680,"name":"Placa de Vídeo Gigabyte RX 9070 Gaming OC AMD Radeon, 16GB","friendlyName":"placa-de-video-gigabyte-rx-9070","sellerName":"KaBuM!","price":8352.93,"oldPrice":8352.93,"priceWithDiscount":7099.99,"maxInstallment":"10x de R$ 835,29","available":true},
+    {"code":1,"name":"Placa de Vídeo RTX 5070 esgotada xxxxxx","friendlyName":"x","sellerName":"KaBuM!","price":6000,"priceWithDiscount":5000,"maxInstallment":"10x de R$ 600,00","available":false}
+  ]}}}}}</script>`;
+  const items = extractFromHtml(html, 'https://www.kabum.com.br/busca/rx-9070');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].price, 7099.99);
+  assert.equal(items[0].parcelado, 8352.93);
+  assert.deepEqual(items[0].installments, { n: 10, value: 835.29, semJuros: true });
+  assert.equal(items[0].url, 'https://www.kabum.com.br/produto/734680/placa-de-video-gigabyte-rx-9070');
+});
+
 test('lê tabela de histórico do Hardware Barato', () => {
   const rows = parseHbHistory('<table><tr><td>04/12/2026</td><td>R$ 6.299,99</td><td>pichau</td><td>R$ 6.959,90</td></tr><tr><th>Data</th></tr></table>');
   assert.equal(rows.length, 1);

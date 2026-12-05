@@ -37,23 +37,39 @@ export function parsePromotechModel(html) {
   return m ? { version: m[1].trim(), pix: parseBRL(m[2]), store: m[3].trim(), min90: min90 ? parseBRL(min90[1]) : null } : null;
 }
 
-export async function fetchPromotech(_cfg, _state, { trackedFilter } = {}) {
+export async function fetchPromotech(cfg, state, { targetFor } = {}) {
   const offers = [];
   const errors = [];
+  // O Promotech limita requisições (HTTP 429): consulta no máximo a cada N minutos
+  const everyMin = cfg.intervalo_min ?? 60;
+  const last = Date.parse(state.meta.promotechAt || 0);
+  if (Date.now() - last < everyMin * 60e3) return { offers, errors };
+  const blockedUntil = Date.parse(state.meta.promotechBlockedUntil || 0);
+  if (Date.now() < blockedUntil) return { offers, errors };
   try {
     if (!(await robotsAllows(LIST_URL))) return { offers, errors: ['promotech: robots.txt não permite — pulado'] };
     const r = await httpGet(LIST_URL);
+    if (r.status === 429) {
+      state.meta.promotechBlockedUntil = new Date(Date.now() + 2 * 3600e3).toISOString();
+      return { offers, errors: ['promotech: HTTP 429 (limite de acesso) — pausado por 2 h'] };
+    }
     if (!r.ok) return { offers, errors: [`promotech: HTTP ${r.status}`] };
+    state.meta.promotechAt = new Date().toISOString();
     const cards = parsePromotechList(r.body);
     if (!cards.length) errors.push('promotech: não achei os cards (o layout pode ter mudado)');
     for (const c of cards) {
       const title = `${c.name} ${c.vram ? c.vram + 'GB' : ''}`.trim();
-      if (trackedFilter && !trackedFilter(title)) continue;
+      const alvo = targetFor ? targetFor(title) : undefined;
+      if (targetFor && alvo === undefined) continue; // não é placa acompanhada
+      // Só abre a página do modelo (para saber a loja) quando o preço está perto do alvo
       let detail = null;
-      try {
-        const d = await httpGet(c.url);
-        if (d.ok) detail = parsePromotechModel(d.body);
-      } catch { /* detalhe é opcional */ }
+      const ref = c.parcelado ?? c.pix;
+      if (alvo && ref && ref <= alvo * 1.1) {
+        try {
+          const d = await httpGet(c.url);
+          if (d.ok) detail = parsePromotechModel(d.body);
+        } catch { /* detalhe é opcional */ }
+      }
       offers.push({
         id: `promotech:${c.url}`,
         source: 'Promotech',
