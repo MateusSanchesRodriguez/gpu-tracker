@@ -151,6 +151,34 @@ test('formato da KaBuM: PIX e parcelado separados', () => {
   assert.equal(items[0].url, 'https://www.kabum.com.br/produto/734680/placa-de-video-gigabyte-rx-9070');
 });
 
+test('lê a busca pública do Mercado Livre', async () => {
+  const { parseMlSearch } = await import('../src/sources/mercadolivrePublic.js');
+  const card = (title, preco, inst, extra = '', prev = '') => `<div class="andes-card poly-card"><div class="poly-card__content">
+    <h3 class="poly-component__title-wrapper"><a href="https://www.mercadolivre.com.br/x/p/MLB1" class="poly-component__title">${title}</a></h3>
+    <div class="poly-component__price">${prev}<div class="poly-price__current"><span class="andes-money-amount" aria-label="${preco} reais"><span class="andes-money-amount__currency-symbol">R$</span><span class="andes-money-amount__fraction">${preco}</span></span></div>
+    <span class="poly-price__installments">${inst}</span></div>${extra}</div></div>`;
+  const html =
+    card('Placa De Vídeo Sapphire Nitro+ Rx 9070 Xt 16gb', '7715', '10x <span class="andes-money-amount" aria-label="771 reais com 52 centavos">R$<span>771</span><span class="andes-money-amount__cents">52</span></span> sem juros', '<span>R$ 7.615 com Cupom</span><span>EUA</span><span>Internacional USA</span>') +
+    card('Placa de video Gigabyte RX 9070 Gaming OC 16GB', '7710', '12x <span>R$741,07</span>', '', '<s class="andes-money-amount andes-money-amount--previous" aria-label="Antes: 9402 reais">R$9.402</s>') +
+    card('Placa De Vídeo Rx 6800 16gb', '2799', '12x <span>R$276,70</span>', '<span>Usado</span>');
+  const items = parseMlSearch(html);
+  assert.equal(items.length, 3);
+  assert.equal(items[0].international, true);
+  assert.equal(items[0].couponPrice, 7615);
+  assert.deepEqual(items[0].installments, { n: 10, value: 771.52, semJuros: true });
+  assert.equal(items[1].listPrice, 9402);
+  assert.equal(items[1].installments.semJuros, false);
+  assert.equal(items[2].used, true);
+});
+
+test('robots.txt do ML: busca simples permitida, filtros proibidos', () => {
+  const rules = robots.parseRobots('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: *CONDITION_2230284\nDisallow: /*_OrderId_\nDisallow: /*merca\nDisallow: /*_NoIndex_True');
+  const allowed = (p) => !rules.some((r) => !r.allow && robots.ruleMatches(p, r.path));
+  assert.equal(allowed('/placa-de-video-rx-9070'), true);
+  assert.equal(allowed('/placa-de-video-rx-9070_OrderId_PRICE'), false);
+  assert.equal(allowed('/placa-de-video_ITEM*CONDITION_2230284'), false);
+});
+
 test('lê tabela de histórico do Hardware Barato', () => {
   const rows = parseHbHistory('<table><tr><td>04/12/2026</td><td>R$ 6.299,99</td><td>pichau</td><td>R$ 6.959,90</td></tr><tr><th>Data</th></tr></table>');
   assert.equal(rows.length, 1);

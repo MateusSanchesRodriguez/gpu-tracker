@@ -8,7 +8,7 @@ Procura ofertas das placas configuradas e manda **@everyone** no seu canal do Di
 |---|---|---|
 | Canais de ofertas do Telegram | Página pública `t.me/s/<canal>`, sem login | Pega o cupom e o preço do post. Canais em `config.yaml` |
 | Promotech | Página pública de placas de vídeo | Comparador com 45+ lojas (KaBuM, Pichau, Terabyte, Amazon, ML, Magalu…) |
-| Mercado Livre | API oficial | Opcional, precisa criar um app (passo 6) |
+| Mercado Livre | Página de busca pública (`lista.mercadolivre.com.br`) | Só a busca simples, que o `robots.txt` permite. Lê preço, parcelas, cupom do anúncio e marca Internacional/Usado. Com credenciais (passo 6), usa a API oficial |
 | KaBuM | Página de busca pública | Lê o preço no PIX e o parcelado de cada placa |
 | Pichau, Terabyte, Magalu, Pelando | Página de busca pública | **Desligadas**: no teste, recusaram o GitHub (403) ou o `robots.txt` não permite. As ofertas dessas lojas chegam pelos canais do Telegram e pelo Promotech |
 | Hardware Barato | Página pública de histórico | Opcional (`alvos.modo: hardwarebarato`), só funciona rodando de casa |
@@ -24,6 +24,7 @@ Regras que ele aplica:
 ## Como roda
 
 - **24 h no GitHub Actions**, de graça (repositório público), a cada 15 min. Não precisa de PC ligado nem de Docker.
+- O agendamento do GitHub não é confiável em repositório novo, então quem dispara a cada 15 min é o **cron-job.org** (grátis), chamando o "Run workflow" pela API do GitHub.
 - O estado (ofertas já vistas, alertas enviados, histórico) fica num **Gist secreto** do GitHub.
 - Docker no PC é opcional (seções 3 e 4), caso um dia queira rodar em casa também — os dois lados usam o mesmo Gist, sem alerta duplicado.
 - ⚠️ O GitHub **desativa agendamentos de repositório público depois de 60 dias sem atividade** no repositório. Ele avisa por e-mail; é só entrar na aba Actions e reativar (ou fazer qualquer commit, como editar o `config.yaml`).

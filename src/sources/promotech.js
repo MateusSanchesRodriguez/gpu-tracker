@@ -48,10 +48,18 @@ export async function fetchPromotech(cfg, state, { targetFor } = {}) {
   if (Date.now() < blockedUntil) return { offers, errors };
   try {
     if (!(await robotsAllows(LIST_URL))) return { offers, errors: ['promotech: robots.txt não permite — pulado'] };
-    const r = await httpGet(LIST_URL);
+    let r = await httpGet(LIST_URL);
     if (r.status === 429) {
-      state.meta.promotechBlockedUntil = new Date(Date.now() + 2 * 3600e3).toISOString();
-      return { offers, errors: ['promotech: HTTP 429 (limite de acesso) — pausado por 2 h'] };
+      // espera o tempo que o próprio site pede (até 45 s) e tenta mais uma vez
+      const ra = Number(r.headers?.get?.('retry-after'));
+      const waitS = Number.isFinite(ra) && ra > 0 ? Math.min(ra, 45) : 20;
+      await new Promise((res) => setTimeout(res, waitS * 1000));
+      r = await httpGet(LIST_URL);
+    }
+    if (r.status === 429) {
+      const pausa = cfg.pausa_429_min ?? 30;
+      state.meta.promotechBlockedUntil = new Date(Date.now() + pausa * 60e3).toISOString();
+      return { offers, errors: [`promotech: HTTP 429 (limite de acesso) mesmo depois de esperar — tento de novo em ${pausa} min`] };
     }
     if (!r.ok) return { offers, errors: [`promotech: HTTP ${r.status}`] };
     state.meta.promotechAt = new Date().toISOString();

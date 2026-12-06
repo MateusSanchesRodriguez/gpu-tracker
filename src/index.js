@@ -19,6 +19,7 @@ import { sendDiscord, alertPayload, summaryPayload } from './discord.js';
 import { fetchTelegram } from './sources/telegram.js';
 import { fetchPromotech } from './sources/promotech.js';
 import { fetchMercadoLivre } from './sources/mercadolivre.js';
+import { fetchMercadoLivrePublic } from './sources/mercadolivrePublic.js';
 import { fetchPublicPages } from './sources/publicPages.js';
 import { hbMedian } from './sources/hardwarebarato.js';
 
@@ -112,7 +113,11 @@ async function runOnce() {
   const want = (name) => (!ONLY || ONLY.has(name)) && src[name]?.ativo !== false;
   if (want('telegram')) jobs.push(['telegram', fetchTelegram(src.telegram || {}, state)]);
   if (want('promotech')) jobs.push(['promotech', fetchPromotech(src.promotech || {}, state, { targetFor })]);
-  if (want('mercadolivre')) jobs.push(['mercadolivre', fetchMercadoLivre(src.mercadolivre || {}, state)]);
+  if (want('mercadolivre')) {
+    // Com credenciais da API oficial usa a API; sem elas, a página de busca pública.
+    const temApi = process.env.ML_CLIENT_ID && process.env.ML_CLIENT_SECRET && (process.env.ML_REFRESH_TOKEN || state.meta.mlRefreshToken);
+    jobs.push(['mercadolivre', temApi ? fetchMercadoLivre(src.mercadolivre || {}, state) : fetchMercadoLivrePublic(src.mercadolivre || {})]);
+  }
   if (want('paginas_publicas')) jobs.push(['paginas_publicas', fetchPublicPages(src.paginas_publicas || {})]);
 
   const results = await Promise.allSettled(jobs.map((j) => j[1]));
@@ -125,11 +130,17 @@ async function runOnce() {
 
   let alerts = 0;
   let matched = 0;
+  const report = [];
+  const perSource = {};
   for (const r of raw) {
+    perSource[r.source] ||= { lidas: 0, placas: 0 };
+    perSource[r.source].lidas++;
     if (r.id?.startsWith('tg:')) state.seenPosts[r.id] = new Date().toISOString();
     const o = enrich(r, modelsById, cfg.filtros || {});
     if (!o) continue;
     matched++;
+    perSource[r.source].placas++;
+    report.push(o);
     const model = modelsById[o.modelId];
     if (o.compareValue && !o.international && !o.couponRestricted) recordDaily(state, o);
     if (!hitsTarget(o, model, cfg.alertas || {})) continue;
@@ -159,6 +170,29 @@ async function runOnce() {
   state.meta.lastRun = new Date().toISOString();
   state.meta.lastErrors = errors.slice(0, 50);
   if (!DRY) await saveState(state);
+
+  // Relatório de leitura (modo teste ou REPORT=1): o que cada fonte trouxe
+  // e as 3 ofertas mais baratas de cada placa, para conferir à mão.
+  if (DRY || process.env.REPORT === '1') {
+    const fmt = (n) => (n == null ? '—' : 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    console.log('\n===== RELATÓRIO DE LEITURA =====');
+    for (const [s, c] of Object.entries(perSource)) console.log(`fonte ${s}: ${c.lidas} lidas, ${c.placas} das placas acompanhadas`);
+    for (const m of models) {
+      const list = report
+        .filter((o) => o.modelId === m.id && o.compareValue && !o.international)
+        .sort((a, b) => a.compareValue - b.compareValue)
+        .filter((o, i, arr) => arr.findIndex((x) => x.url === o.url && x.compareValue === o.compareValue) === i)
+        .slice(0, 3);
+      console.log(`\n${m.nome} (alvo ${fmt(modelsById[m.id].alvo)}):`);
+      if (!list.length) console.log('   nada encontrado');
+      for (const o of list) {
+        console.log(`   ${fmt(o.compareValue)} ${o.finalParcelado != null ? 'parcelado' : o.kind === 'pix' ? 'PIX' : '(tipo não informado)'}${o.pixPrice ? ` | PIX ${fmt(o.pixPrice)}` : ''} | ${o.store} | ${o.source}`);
+        console.log(`      ${String(o.title).slice(0, 90)}`);
+        console.log(`      ${o.url}`);
+      }
+    }
+    console.log('================================\n');
+  }
 
   console.log(`[${new Date().toISOString()}] ofertas lidas: ${raw.length} · das placas acompanhadas: ${matched} · alertas: ${alerts}`);
   if (errors.length) console.log('Fontes com problema:\n - ' + errors.join('\n - '));

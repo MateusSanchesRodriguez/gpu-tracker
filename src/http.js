@@ -23,7 +23,7 @@ export async function httpGet(url, { headers = {}, json = false } = {}) {
       redirect: 'follow',
     });
     const body = json ? await res.json().catch(() => null) : await res.text();
-    return { ok: res.ok, status: res.status, body, url: res.url };
+    return { ok: res.ok, status: res.status, body, url: res.url, headers: res.headers };
   } finally {
     clearTimeout(timer);
   }
