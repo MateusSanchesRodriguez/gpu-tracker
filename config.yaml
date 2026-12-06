@@ -96,8 +96,10 @@ fontes:
     pausa_429_min: 30             # se recusar (429) mesmo após esperar, tenta de novo depois disso
   mercadolivre:
     ativo: true
-    # Sem credenciais: lê a página de busca pública (lista.mercadolivre.com.br).
-    # Com ML_CLIENT_ID / ML_CLIENT_SECRET / ML_REFRESH_TOKEN: usa a API oficial.
+    # Só funciona com a API oficial (ML_CLIENT_ID / ML_CLIENT_SECRET / ML_REFRESH_TOKEN).
+    # A página de busca pública pede JavaScript + verificação anti-robô para quem
+    # não está logado (teste de 06/12/2026), então fica desligada:
+    pagina_publica: false
     incluir_usados: true          # anúncios usados entram marcados como [USADO]
     buscas: ["rx 9060 xt", "rx 9070", "rx 9070 xt", "rtx 5060", "rtx 5060 ti", "rtx 5070", "rtx 5070 ti"]
   paginas_publicas:

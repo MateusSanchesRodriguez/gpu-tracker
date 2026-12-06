@@ -179,6 +179,14 @@ test('robots.txt do ML: busca simples permitida, filtros proibidos', () => {
   assert.equal(allowed('/placa-de-video_ITEM*CONDITION_2230284'), false);
 });
 
+test('KaBuM para visitante anônimo: usa o total das parcelas exibidas', () => {
+  const html = `<script id="__NEXT_DATA__" type="application/json">{"a":[{"code":1085939,"name":"Placa de Vídeo ASUS Prime RX 9070 EVO OC Edition AMD Radeon, 16GB","friendlyName":"asus-9070","sellerName":"KaBuM!","price":8662.63,"oldPrice":8662.63,"priceWithDiscount":7796.37,"maxInstallment":"10x de R$ 777,77","available":true}]}</script>`;
+  const [it] = extractFromHtml(html, 'https://www.kabum.com.br/busca/rx-9070');
+  assert.equal(it.parcelado, 7777.7);
+  assert.ok(Math.abs(it.price - 7000) < 1, `pix ${it.price}`);
+  assert.equal(it.anonPrice, 8662.63);
+});
+
 test('lê tabela de histórico do Hardware Barato', () => {
   const rows = parseHbHistory('<table><tr><td>04/12/2026</td><td>R$ 6.299,99</td><td>pichau</td><td>R$ 6.959,90</td></tr><tr><th>Data</th></tr></table>');
   assert.equal(rows.length, 1);

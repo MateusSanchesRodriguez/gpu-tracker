@@ -41,10 +41,19 @@ export function walkProducts(root, baseUrl, out = [], depth = 0) {
       let url = null;
       if (root.code && root.friendlyName) url = new URL(`/produto/${root.code}/${root.friendlyName}`, baseUrl).toString();
       const inst = String(root.maxInstallment || '').match(/(\d+)\s*x\s*de\s*R\$\s*([\d.]+,\d{2})/i);
+      // A KaBuM entrega preços diferentes para visitante anônimo e para quem está logado,
+      // mas a linha de parcelas ("10x de R$ 777,77") bate com o preço que aparece logado.
+      // Usa o total dessas parcelas como parcelado e aplica o mesmo desconto do PIX.
+      const card = Number(root.price) > 50 ? Number(root.price) : null;
+      const pixAnon = Number(root.priceWithDiscount);
+      const instTotal = inst ? Math.round(Number(inst[1]) * parseBRL(inst[2]) * 100) / 100 : null;
+      const parcelado = instTotal && card && instTotal < card * 0.995 ? instTotal : card;
+      const pix = parcelado && card && parcelado !== card ? Math.round(pixAnon * (parcelado / card) * 100) / 100 : pixAnon;
       out.push({
         title: name.trim(),
-        price: Number(root.priceWithDiscount),
-        parcelado: Number(root.price) > 50 ? Number(root.price) : null,
+        price: pix,
+        parcelado,
+        anonPrice: parcelado !== card ? card : null,
         listPrice: Number(root.oldPrice) > Number(root.price) ? Number(root.oldPrice) : null,
         installments: inst ? { n: Number(inst[1]), value: parseBRL(inst[2]), semJuros: true } : null,
         seller: root.sellerName && !/kabum/i.test(root.sellerName) ? root.sellerName : null,
@@ -118,6 +127,7 @@ export async function fetchPublicPages(cfg) {
             listPrice: it.listPrice,
             kind: it.parcelado ? 'parcelado' : 'desconhecido',
             installments: it.installments || null,
+            note: it.anonPrice ? `Para visitante não logado a KaBuM mostra ${Math.round(it.anonPrice)} parcelado; confira logado.` : null,
             coupon: null,
             couponPage: false,
           });

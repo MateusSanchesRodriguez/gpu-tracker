@@ -116,7 +116,11 @@ async function runOnce() {
   if (want('mercadolivre')) {
     // Com credenciais da API oficial usa a API; sem elas, a página de busca pública.
     const temApi = process.env.ML_CLIENT_ID && process.env.ML_CLIENT_SECRET && (process.env.ML_REFRESH_TOKEN || state.meta.mlRefreshToken);
-    jobs.push(['mercadolivre', temApi ? fetchMercadoLivre(src.mercadolivre || {}, state) : fetchMercadoLivrePublic(src.mercadolivre || {})]);
+    // A página de busca pública só entrega os anúncios para navegador com JavaScript
+    // (tem verificação anti-robô com reCAPTCHA), então sem a API o ML fica de fora;
+    // as ofertas do ML ainda chegam pelos canais do Telegram.
+    if (temApi) jobs.push(['mercadolivre', fetchMercadoLivre(src.mercadolivre || {}, state)]);
+    else if (src.mercadolivre?.pagina_publica) jobs.push(['mercadolivre', fetchMercadoLivrePublic(src.mercadolivre || {})]);
   }
   if (want('paginas_publicas')) jobs.push(['paginas_publicas', fetchPublicPages(src.paginas_publicas || {})]);
 

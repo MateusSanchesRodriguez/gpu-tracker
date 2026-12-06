@@ -42,6 +42,7 @@ export function alertPayload(offer, model, { everyone = true } = {}) {
   else if (offer.couponPage) lines.push('🏷️ O post manda resgatar cupons numa página — confira.');
   if (offer.suspicious) lines.push(`🤨 ${offer.suspicious}`);
   if (offer.ambiguous) lines.push('❓ O anúncio não diz se é 8 GB ou 16 GB — usei o alvo da versão de 8 GB.');
+  if (offer.note) lines.push(`ℹ️ ${offer.note}`);
   if (model.aviso) lines.push(`🔌 ${model.aviso}`);
   lines.push(`🏪 ${offer.store} · fonte: ${offer.source}`);
   if (offer.url) lines.push(offer.url);
