@@ -2,13 +2,13 @@ name: Tracker de placas (24h)
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       teste:
-        description: "Modo teste: manda mensagem de teste ao Discord e mostra o que acharia, sem alertar"
+        description: "Modo teste: manda mensagem de teste ao Discord e mostra o relatório, sem alertar"
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: gpu-tracker
@@ -33,7 +33,7 @@ jobs:
           cache: npm
       - run: npm ci || npm install
 
-      - name: Teste (só quando rodado à mão com "teste" marcado)
+      - name: Teste
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.teste }}
         run: |
           node src/index.js --test-discord
