@@ -54,6 +54,12 @@ export function hitsTarget(o, model, alertCfg) {
 }
 
 export function dedupeKey(o) {
+  // Mesma placa na mesma loja = mesma oferta, mesmo vinda por links ou canais
+  // diferentes (cada post do Telegram tem um link encurtado próprio).
+  // Queda de preço real continua re-alertando (shouldRealert).
+  const store = String(o.store || '').replace(/\(.*?\)/g, '').trim().toLowerCase();
+  if (store && store !== 'desconhecida' && !store.includes('.')) return `${o.modelId}|${store.replace(/[^a-z0-9]/g, '')}`;
+  // Loja não identificada (storeFromUrl devolveu o host): separa pelo link
   let path = '';
   try { const u = new URL(o.url); path = u.host + u.pathname; } catch { path = o.title?.slice(0, 80) || ''; }
   return `${o.modelId}|${o.store}|${path}`.toLowerCase();

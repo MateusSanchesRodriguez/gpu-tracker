@@ -39,13 +39,14 @@ export function alertPayload(offer, model, { everyone = true } = {}) {
   if (offer.kind === 'desconhecido' && offer.finalParcelado == null) lines.push('⚠️ O anúncio não diz se é PIX ou parcelado — confira no carrinho.');
   lines.push(`🎯 Alvo: ${brl(model.alvo)} (${pct(p, model.alvo)} do alvo)`);
   if (offer.coupon) lines.push(`🏷️ Cupom: \`${offer.coupon}\`${offer.couponRestricted ? ' (restrito — preço final pode ser maior)' : ''}`);
-  else if (offer.couponPage) lines.push('🏷️ O post manda resgatar cupons numa página — confira.');
+  if (offer.couponUrl) lines.push(`🎟️ Resgate os cupons antes de comprar: ${offer.couponUrl}`);
+  else if (offer.couponPage && !offer.coupon) lines.push('🏷️ O post manda resgatar cupons numa página — confira.');
   if (offer.suspicious) lines.push(`🤨 ${offer.suspicious}`);
   if (offer.ambiguous) lines.push('❓ O anúncio não diz se é 8 GB ou 16 GB — usei o alvo da versão de 8 GB.');
   if (offer.note) lines.push(`ℹ️ ${offer.note}`);
   if (model.aviso) lines.push(`🔌 ${model.aviso}`);
   lines.push(`🏪 ${offer.store} · fonte: ${offer.source}`);
-  if (offer.url) lines.push(offer.url);
+  if (offer.url) lines.push(`🛒 Produto: ${offer.url}`);
 
   return {
     content: (everyone ? '@everyone ' : '') + `🚨 **ALVO ATINGIDO: ${model.nome} por ${brl(p)}**`,
