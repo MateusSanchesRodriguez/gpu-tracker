@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classify, detectVram } from '../src/models.js';
 import { parseOffer, parseBRL, storeFromUrl, median } from '../src/parse.js';
-import { parseTelegramHtml } from '../src/sources/telegram.js';
+import { parseTelegramHtml, postLinks } from '../src/sources/telegram.js';
+import { alertPayload } from '../src/discord.js';
 import { parsePromotechList, parsePromotechModel } from '../src/sources/promotech.js';
 import { extractFromHtml } from '../src/sources/publicPages.js';
 import { parseHbHistory } from '../src/sources/hardwarebarato.js';
-import { enrich, hitsTarget, shouldRealert } from '../src/evaluate.js';
+import { enrich, hitsTarget, shouldRealert, dedupeKey } from '../src/evaluate.js';
 import { _test as robots } from '../src/http.js';
 
 const EXCL = ['notebook', 'pc gamer', 'computador', 'cpu gamer', 'somente a caixa'];
@@ -116,6 +117,32 @@ test('lê página pública de canal do Telegram', () => {
   assert.match(msgs[0].text, /R\$ 3899 em 10x sem juros/);
 });
 
+test('link do Telegram: separa o link do produto do link de resgatar cupons', () => {
+  // mmpromo/103315 (Shopee): o 1º link é a página de cupons
+  const shopee = 'RTX 5060 PELADN\n\n💵 R$ 2649\n\n🏷️ Resgate todos os cupons desta página:\nhttps://s.shopee.com.br/3qPLtWJCPG\n\n✅ Link do produto:\nhttps://s.shopee.com.br/9V3idvtZQm';
+  assert.deepEqual(postLinks(shopee, ['https://s.shopee.com.br/3qPLtWJCPG', 'https://s.shopee.com.br/9V3idvtZQm']),
+    { url: 'https://s.shopee.com.br/9V3idvtZQm', couponUrl: 'https://s.shopee.com.br/3qPLtWJCPG' });
+  // guigatudo/127617: dois links de cupom, o 2º na linha de baixo
+  const gui = '🏷 Resgate todos os cupons desta página: https://s.shopee.com.br/gFwvVTSua\nhttps://s.shopee.com.br/5pydl1Odot\n\n✅ Link do produto:\nhttps://s.shopee.com.br/3qPKIjh4wQ';
+  assert.equal(postLinks(gui, ['https://s.shopee.com.br/gFwvVTSua', 'https://s.shopee.com.br/5pydl1Odot', 'https://s.shopee.com.br/3qPKIjh4wQ']).url, 'https://s.shopee.com.br/3qPKIjh4wQ');
+  // TJGOFERTASs/108870: "resgate" no meio da linha do cupom não é página de cupons
+  const tj = '💵 R$ 842,00\n🎟 CUPOM: APROVEITAHJ + Siga a loja e resgate os cupons\n✅ https://meli.la/1GYJdC8\n\n⚡️ Canal de Ofertas - WhatsApp\nhttps://bit.ly/4kt1vnz';
+  assert.deepEqual(postLinks(tj, ['https://meli.la/1GYJdC8', 'https://bit.ly/4kt1vnz']), { url: 'https://meli.la/1GYJdC8', couponUrl: undefined });
+  // propaganda do canal sem link de loja (peperaiohardware/128802)
+  assert.equal(postLinks('🔥BOT DE ALERTAS MAIS PODEROSO! Quer aquela RTX 5060 até R$ 2500?', []).url, undefined);
+});
+
+test('alerta mostra cupom, página de cupons e link do produto', () => {
+  const model = { nome: 'RTX 5060 8GB', alvo: 2900 };
+  const base = { title: 'RTX 5060', finalPrice: 2649, kind: 'desconhecido', store: 'Shopee', source: 'Telegram @mmpromo', url: 'https://s.shopee.com.br/9V3idvtZQm' };
+  const d = alertPayload({ ...base, couponPage: true, couponUrl: 'https://s.shopee.com.br/3qPLtWJCPG' }, model).embeds[0].description;
+  assert.match(d, /Resgate os cupons antes de comprar: https:\/\/s\.shopee\.com\.br\/3qPLtWJCPG/);
+  assert.match(d, /🛒 Produto: https:\/\/s\.shopee\.com\.br\/9V3idvtZQm/);
+  const c = alertPayload({ ...base, coupon: 'ZAFADINHO10' }, model).embeds[0].description;
+  assert.match(c, /Cupom: `ZAFADINHO10`/);
+  assert.doesNotMatch(c, /Resgate/);
+});
+
 test('lê lista e página de modelo do Promotech', () => {
   const html = `<a href="/produtos/placa-de-video/a84re2vc/rx-9070">RX 9070 Marca: AMD Memória: 16GB A partir de R$ 5.682,07 ou R$ 6.458,40 parcelado PromoScore 0</a>
                 <a href="/produtos/placa-de-video/w0vz1fuf/rtx-5070">RTX 5070 Marca: NVIDIA Memória: 12GB A partir de R$ 5.799,00 ou R$ 5.799,00 parcelado</a>`;
@@ -209,6 +236,16 @@ test('regras de alerta', () => {
   assert.equal(hitsTarget(pixSo, models.rtx5070, { alertar_preco_so_pix: false }), false);
   assert.equal(shouldRealert({ value: 5400, at: new Date().toISOString() }, { compareValue: 5390 }, {}), false);
   assert.equal(shouldRealert({ value: 5400, at: new Date().toISOString() }, { compareValue: 5200 }, {}), true);
+});
+
+test('mesma oferta por links diferentes não repete alerta', () => {
+  const a = { modelId: 'rx9060xt16', store: 'Kabum', url: 'https://aoferta.net/000bebsu-kabum' };
+  const b = { modelId: 'rx9060xt16', store: 'KaBuM (vendedor: tntinfo)', url: 'https://tidd.ly/4j7bqfr' };
+  assert.equal(dedupeKey(a), dedupeKey(b));
+  assert.notEqual(dedupeKey(a), dedupeKey({ ...a, store: 'Pichau' }));
+  assert.notEqual(dedupeKey(a), dedupeKey({ ...a, modelId: 'rx9070' }));
+  // loja não identificada (host do encurtador): continua separando pelo link
+  assert.notEqual(dedupeKey({ ...a, store: 'aoferta.net' }), dedupeKey({ ...a, store: 'aoferta.net', url: 'https://aoferta.net/002gdbvc-x' }));
 });
 
 test('robots.txt', () => {

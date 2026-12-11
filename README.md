@@ -7,10 +7,10 @@ Procura ofertas das placas configuradas e manda **@everyone** no seu canal do Di
 | Fonte | Como | Observação |
 |---|---|---|
 | Canais de ofertas do Telegram | Página pública `t.me/s/<canal>`, sem login | Pega o cupom e o preço do post. Canais em `config.yaml` |
-| Promotech | Página pública de placas de vídeo | Comparador com 45+ lojas (KaBuM, Pichau, Terabyte, Amazon, ML, Magalu…) |
+| Promotech | Página pública de placas de vídeo | **Desligado**: recusa o acesso (HTTP 429) do GitHub e de casa (teste de 09/12/2026) |
 | Mercado Livre | Página de busca pública (`lista.mercadolivre.com.br`) | Só a busca simples, que o `robots.txt` permite. Lê preço, parcelas, cupom do anúncio e marca Internacional/Usado. Com credenciais (passo 6), usa a API oficial |
 | KaBuM | Página de busca pública | Lê o preço no PIX e o parcelado de cada placa |
-| Pichau, Terabyte, Magalu, Pelando | Página de busca pública | **Desligadas**: no teste, recusaram o GitHub (403) ou o `robots.txt` não permite. As ofertas dessas lojas chegam pelos canais do Telegram e pelo Promotech |
+| Pichau, Terabyte, Magalu, Pelando | Página de busca pública | **Desligadas**: no teste, recusaram o GitHub (403) ou o `robots.txt` não permite. As ofertas dessas lojas chegam pelos canais do Telegram |
 | Hardware Barato | Página pública de histórico | Opcional (`alvos.modo: hardwarebarato`), só funciona rodando de casa |
 
 Regras que ele aplica:
@@ -83,6 +83,6 @@ Com `restart: unless-stopped`, ele volta sozinho quando o Docker Desktop abrir. 
 
 ## Limitações (importante)
 - **O código não foi testado contra os sites de verdade.** O ambiente onde ele foi escrito não tem acesso à internet; só os leitores foram testados, com páginas de exemplo (`npm test`). Rode o teste do passo 3 e me mande o log de "Fontes com problema" para eu ajustar.
-- **Sites que bloqueiam:** se um site bloquear robôs, o tracker **não** tenta contornar o bloqueio. As ofertas desse site ainda chegam pelos canais do Telegram e pelo Promotech.
+- **Sites que bloqueiam:** se um site bloquear robôs, o tracker **não** tenta contornar o bloqueio. As ofertas desse site ainda chegam pelos canais do Telegram.
 - **Horário do GitHub:** as rodadas agendadas podem atrasar alguns minutos.
 - **Shopee e Magalu:** carregam os produtos por JavaScript. A cobertura delas vem principalmente dos posts do Telegram.

@@ -91,7 +91,9 @@ fontes:
     canais: [mmpromo, peperaiohardware, guigatudo, TJGOFERTASs, moneytorando]
     horas_max: 12                 # ignora posts mais velhos que isso
   promotech:
-    ativo: true
+    # Desligado: recusa o acesso (HTTP 429) tanto do GitHub quanto de casa
+    # (teste de 09/12/2026) e nunca trouxe nenhuma oferta.
+    ativo: false
     intervalo_min: 60             # o Promotech limita acessos; consulta 1x por hora
     pausa_429_min: 30             # se recusar (429) mesmo após esperar, tenta de novo depois disso
   mercadolivre:
